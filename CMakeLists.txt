@@ -9,7 +9,8 @@ include(GNUInstallDirs)
 #
 # ~~~
 # project_config_add_docs(<target> DOXYFILE <file|file.in> OUTPUT_DIR <dir> INPUT <path>...
-#                         [DEPENDS <dep>...] [DESTINATION <dir>] [COMPONENT <name>])
+#                         [DEPENDS <dep>...] [DESTINATION <dir>] [COMPONENT <name>]
+#                         [EXCLUDE_FROM_ALL])
 # ~~~
 #
 # Relative paths follow CMake's usual rule: DOXYFILE and INPUT resolve against the calling
@@ -34,10 +35,14 @@ include(GNUInstallDirs)
 # The HTML installs to DESTINATION, by default the docdir, in COMPONENT, by default Development, so
 # API docs ship with a project's development files and never in an end-user package.
 #
+# EXCLUDE_FROM_ALL builds the target only by name and, to match, installs its HTML only when
+# COMPONENT is asked for by name, so a default install neither fails on a folder no build made nor
+# copies a stale one.
+#
 # Nothing is added when Doxygen is not found, so callers guard with if(TARGET <target>).
 function(project_config_add_docs target)
-    cmake_parse_arguments(PARSE_ARGV 1 arg "" "DOXYFILE;OUTPUT_DIR;DESTINATION;COMPONENT"
-                          "INPUT;DEPENDS")
+    cmake_parse_arguments(PARSE_ARGV 1 arg "EXCLUDE_FROM_ALL"
+                          "DOXYFILE;OUTPUT_DIR;DESTINATION;COMPONENT" "INPUT;DEPENDS")
     if(DEFINED arg_UNPARSED_ARGUMENTS
        OR NOT DEFINED arg_DOXYFILE
        OR NOT DEFINED arg_OUTPUT_DIR
@@ -174,7 +179,17 @@ HTML_OUTPUT            = "@output_leaf@"
         WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
         COMMENT "Generating ${target} with Doxygen"
         VERBATIM)
-    add_custom_target(${target} ALL DEPENDS "${output_dir}/index.html")
+    if(arg_EXCLUDE_FROM_ALL)
+        set(default_build "")
+        set(default_install EXCLUDE_FROM_ALL)
+    else()
+        set(default_build ALL)
+        set(default_install "")
+    endif()
+    add_custom_target(
+        ${target}
+        ${default_build}
+        DEPENDS "${output_dir}/index.html")
     set_property(TARGET ${target} PROPERTY PROJECT_CONFIG_DOCS_OUTPUT_DIR "${output_dir}")
 
     if(NOT DEFINED arg_DESTINATION)
@@ -186,14 +201,15 @@ HTML_OUTPUT            = "@output_leaf@"
     install(
         DIRECTORY "${output_dir}/"
         DESTINATION "${arg_DESTINATION}"
-        COMPONENT "${arg_COMPONENT}")
+        COMPONENT "${arg_COMPONENT}"
+        ${default_install})
 endfunction()
 
 # The project's own documentation, from docs/Doxyfile.in or else docs/Doxyfile, as the docs target.
 # PROJECT_CONFIG_DOCS_INPUT, with relative paths against the source root, and the optional
 # PROJECT_CONFIG_DOCS_DEPENDS are its INPUT and DEPENDS. DEPENDS passes through untouched, since it
 # also names targets and generator expressions, so a relative file in it resolves against this
-# folder.
+# folder. A true PROJECT_CONFIG_DOCS_EXCLUDE_FROM_ALL makes it EXCLUDE_FROM_ALL.
 if(PROJECT_CONFIG_ENABLE_DOCS)
     if(NOT DEFINED PROJECT_CONFIG_DOCS_INPUT)
         message(FATAL_ERROR "PROJECT_CONFIG_ENABLE_DOCS needs PROJECT_CONFIG_DOCS_INPUT, the "
@@ -209,8 +225,13 @@ if(PROJECT_CONFIG_ENABLE_DOCS)
     if(NOT EXISTS "${_project_config_doxyfile}")
         set(_project_config_doxyfile "${CMAKE_SOURCE_DIR}/docs/Doxyfile")
     endif()
+    set(_project_config_docs_exclude_from_all "")
+    if(PROJECT_CONFIG_DOCS_EXCLUDE_FROM_ALL)
+        set(_project_config_docs_exclude_from_all EXCLUDE_FROM_ALL)
+    endif()
     project_config_add_docs(
         docs
+        ${_project_config_docs_exclude_from_all}
         DOXYFILE
         "${_project_config_doxyfile}"
         OUTPUT_DIR

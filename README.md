@@ -259,7 +259,9 @@ target generates the project's documentation into `${CMAKE_BINARY_DIR}/docs/html
 build. It reruns Doxygen only when one of its inputs changes, so a build that touches no documented
 file pays nothing for it. The HTML installs to `${CMAKE_INSTALL_DOCDIR}` in the `Development`
 component, so API docs ship exactly when a project ships its development files, and never in an
-end-user package that leaves `Development` out.
+end-user package that leaves `Development` out. A true `PROJECT_CONFIG_DOCS_EXCLUDE_FROM_ALL` takes
+the target out of the default build, for docs too slow to run on every header edit; a default
+install then leaves the HTML out as well, and it installs only when `Development` is named.
 
 `PROJECT_CONFIG_DOCS_INPUT` is required when the option is `ON`: the folders and files that Doxygen
 reads, as absolute paths or relative to the source root. The optional `PROJECT_CONFIG_DOCS_DEPENDS` adds generated
@@ -331,7 +333,8 @@ docs:
 
 ```cmake
 project_config_add_docs(<target> DOXYFILE <file|file.in> OUTPUT_DIR <dir> INPUT <path>...
-                        [DEPENDS <dep>...] [DESTINATION <dir>] [COMPONENT <name>])
+                        [DEPENDS <dep>...] [DESTINATION <dir>] [COMPONENT <name>]
+                        [EXCLUDE_FROM_ALL])
 ```
 
 Relative paths follow CMake's usual rule: `DOXYFILE` and `INPUT` resolve against the calling
