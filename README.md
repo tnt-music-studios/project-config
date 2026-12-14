@@ -43,6 +43,8 @@ To enable the docs and clang-tidy targets, add `project-config` as a subdirector
 
 These options are not declared by `project-config` itself — the consuming project must define them before calling `add_subdirectory`. If unset, both features are disabled. Each feature reads further variables, described in the [Docs Target](#docs-target) and [Clang-Tidy Targets](#clang-tidy-targets) sections; the docs target requires `PROJECT_CONFIG_DOCS_INPUT`.
 
+Call `add_subdirectory(project-config)` before you define your own targets. The clang-tidy feature turns on `CMAKE_EXPORT_COMPILE_COMMANDS`, and a target copies that setting when it is created, so a target defined earlier is left out of the compile database a fresh configure writes.
+
 ```cmake
 # Enable desired project-config features
 option(PROJECT_CONFIG_ENABLE_DOCS "Enable docs target when Doxygen is available" ON)

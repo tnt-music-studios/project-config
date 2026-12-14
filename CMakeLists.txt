@@ -268,6 +268,8 @@ if(PROJECT_CONFIG_ENABLE_CLANG_TIDY)
         message(STATUS "Project-Config: run-clang-tidy found, enabling clang-tidy targets")
 
         if(EXISTS "${CMAKE_SOURCE_DIR}/.clang-tidy")
+            # A target copies this into its EXPORT_COMPILE_COMMANDS when it is created, so the
+            # consumer adds project-config before its own targets or they miss the database.
             set(CMAKE_EXPORT_COMPILE_COMMANDS
                 ON
                 CACHE BOOL "Generate compile_commands.json for clang-tidy" FORCE)
